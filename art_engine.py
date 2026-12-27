@@ -1,3 +1,4 @@
+import json
 import re
 import time
 import unicodedata
@@ -135,7 +136,7 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
 
     STÍLUS ÉS PONTOSSÁGI SZABÁLYOK:
     - Írj természetes, folyamatos szakmai szöveget. SOHA ne hivatkozz belső szabályokra vagy arra, hogy mit miért hagysz ki!
-    - Támaszkodj a fenti Wikipédia-forrás tényeire, ha elérhető. Nevezz meg minden fő alkotói területet és témát (pl. ha egy művész egyszerre ismert erdőfestményeiről és kinetikus installációiról, mindkettőt hangsúlyozd!).
+    - Támaszkodj a fenti Wikipédia-forrás tényeire, ha elérhető. Nevezz meg minden fő alkotói területet és témát.
     - Nevezd meg a művész legfontosabb valós mérföldköveit (pl. Velencei Biennálé, Munkácsy-díj, Kossuth-díj, vezető galériák, múzeumi gyűjtemények).
     - Ha egy konkrét évszámban vagy darabszámban nem vagy biztos, egyszerűen ne írj évszámot, és adj általános jellemzést.
 
@@ -188,3 +189,60 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
             time.sleep(0.8)
 
     raise RuntimeError(f"Gemini API hiba: {last_err}")
+
+def compare_three_artists_with_gemini(api_key: str, artists: list, selected_model: str = "gemini-3.8-flash") -> dict:
+    clean_key = api_key.strip().strip('"').strip("'")
+    valid_artists = [a.strip() for a in artists if a and a.strip()]
+
+    prompt = f"""
+    Te egy műkereskedelmi és művészettörténeti elemző vagy.
+    Hasonlítsd össze az alábbi művészeket: {', '.join(valid_artists)}
+
+    Válaszolj KIZÁRÓLAG egyetlen érvényes JSON objektummal (mindenféle markdown jelölés vagy magyarázó szöveg nélkül!), pontosan az alábbi szerkezetben:
+    {{
+      "stages": ["Pályakezdés", "Kiforrott korszak", "Intézményi áttörés", "5 éve", "Napjainkban (2026)"],
+      "artists": [
+        {{
+          "name": "Művész neve",
+          "value_huf":,
+          "demand":,
+          "trendiness": [4, 6, 8, 7, 8]
+        }}
+      ],
+      "summary": "Rövid, 3-4 mondatos szakmai összegzés arról, miben különbözik a 3 művész piaci pályája, likviditása és gyűjtői potenciálja."
+    }}
+
+    SZABÁLYOK A SZÁMOKHOZ:
+    - "value_huf": pontosan 5 darab egész szám (tipikus, közepes méretű főmű becsült akkori vagy mai reálértékű piaci ára forintban).
+    - "demand": pontosan 5 darab szám 1 és 10 között (keresettség, piaci likviditás).
+    - "trendiness": pontosan 5 darab szám 1 és 10 között (aktuális szakmai, kiállítási és művészettörténeti trendiség).
+    """
+
+    models_to_try = [selected_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    last_err = ""
+
+    for m in dict.fromkeys(models_to_try):
+        api_domain = "generativelanguage" + ".googleapis.com"
+        url = build_url(api_domain, ["v1beta", "models", f"{m}:generateContent"])
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": clean_key,
+        }
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2},
+        }
+        try:
+            resp = requests.post(url, headers=headers, json=payload, timeout=60)
+            if resp.status_code == 200:
+                raw_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"].strip()
+                raw_text = re.sub(r"^```json\s*|\s*```$", "", raw_text, flags=re.MULTILINE).strip()
+                return json.loads(raw_text)
+            else:
+                last_err = f"HTTP {resp.status_code}: {resp.text}"
+                time.sleep(0.8)
+        except Exception as e:
+            last_err = str(e)
+            time.sleep(0.8)
+
+    raise RuntimeError(f"Összehasonlító API hiba: {last_err}")
