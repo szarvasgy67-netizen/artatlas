@@ -179,7 +179,7 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
             "generationConfig": {"temperature": 0.3},
         }
         try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=30)
+            resp = requests.post(url, headers=headers, json=payload, timeout=60)
             if resp.status_code == 200:
                 data = resp.json()
                 return data["candidates"][0]["content"]["parts"][0]["text"]
