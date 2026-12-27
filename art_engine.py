@@ -67,30 +67,34 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
 
 def build_catalog_search_link(source_name: str, artist_name: str, artwork_title: str) -> str:
     """
-    Célzott, törésbiztos keresési URL generálása az adott múzeum vagy aukciósház oldalára.
+    Közvetlen, működő keresési URL generálása az aukciósházak és múzeumok valódi keresőmotorjaira.
     """
     src = source_name.lower()
-    # Tisztítjuk a címet (zárójeles angol/eredeti cím levágása a pontosabb találatért)
     clean_title = artwork_title.split("(")[0].strip()
+    
+    # Külön kódoljuk a művész nevét és a teljes keresést
+    artist_encoded = urllib.parse.quote_plus(artist_name)
+    full_encoded = urllib.parse.quote_plus(f"{artist_name} {clean_title}")
 
-    if "virág judit" in src:
-        q = urllib.parse.quote(f'site:viragjuditgaleria.hu "{artist_name}"')
-    elif "kieselbach" in src:
-        q = urllib.parse.quote(f'site:kieselbach.hu "{artist_name}"')
+    if "kieselbach" in src:
+        # A Kieselbach Galéria saját keresője (nem blokkolja a Google)
+        return f"https://kieselbach.hu{artist_encoded}"
+    elif "virág judit" in src:
+        # A Virág Judit Galéria saját keresője
+        return f"https://viragjuditgaleria.hu{artist_encoded}"
     elif "nemzeti galéria" in src or "mng" in src:
-        q = urllib.parse.quote(f'site:mng.hu "{artist_name}" "{clean_title}"')
+        # Magyar Nemzeti Galéria gyűjteményi kereső
+        return f"https://mng.hu{full_encoded}"
     elif "louvre" in src:
-        q = urllib.parse.quote(f'site:collections.louvre.fr "{artist_name}"')
+        # Louvre hivatalos gyűjteményi adatbázis
+        return f"https://louvre.fr{full_encoded}"
     elif "sotheby" in src:
-        q = urllib.parse.quote(f'site:sothebys.com "{artist_name}" "{clean_title}"')
+        return f"https://sothebys.com{full_encoded}"
     elif "christie" in src:
-        q = urllib.parse.quote(f'site:christies.com "{artist_name}" "{clean_title}"')
+        return f"https://christies.com{full_encoded}"
     else:
-        q = urllib.parse.quote(f'"{artist_name}" "{clean_title}" "{source_name}"')
-
-    return f"https://google.com{q}"
-
-
+        # Szabványos Google keresés teljes /search?q= útvonallal
+        return f"https://google.com{full_encoded}+{urllib.parse.quote_plus(source_name)}"
 
 # --- PYDANTIC SÉMA A HIBAMENTES JSON KIMENETHEZ ---
 class NotableWork(BaseModel):
