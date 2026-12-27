@@ -49,9 +49,8 @@ def get_catalog_links(artist_name: str) -> dict:
         "christies": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_christies}", "")),
     }
 
-
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
-    url = "https://wikimedia.org"
+    url = urllib.parse.urlunparse(("https", "commons.wikimedia.org", "/w/api.php", "", "", ""))
     headers = {"User-Agent": "ArtAtlaszApp/1.0 (contact@example.com)"}
     params = {
         "action": "query",
@@ -127,7 +126,14 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
     last_err = ""
 
     for m in dict.fromkeys(models_to_try):
-        url = f"https://googleapis.com{m}:generateContent"
+        url = urllib.parse.urlunparse((
+            "https",
+            "https://googleapis.com",
+            f"/v1beta/models/{m}:generateContent",
+            "",
+            "",
+            ""
+        ))
         headers = {
             "Content-Type": "application/json",
             "x-goog-api-key": clean_key,
