@@ -97,29 +97,30 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
     clean_key = api_key.strip().strip('"').strip("'")
     
     prompt = f"""
-    Te egy művészettörténész és műkereskedelmi (aukciós) elemző szakértő vagy.
-    Elemezd az alábbi művészt (legyen magyar vagy nemzetközi): **{artist_name}**
+    Te egy szigorú, tényalapú művészettörténész és műkereskedelmi elemző vagy.
+    Elemezd az alábbi művészt: **{artist_name}**
+    FONTOS SZABÁLYOK: Csak olyan életrajzi adatot, díjat, galériát vagy kiállítást írj le, amiben 100%-ig biztos vagy. Ha egy adatot nem tudsz pontosan, inkább hagyd ki, ne tippelj!
 
-    Válaszolj pontosan az alábbi 5 pontban, tömören, adatokkal alátámasztva, magyar nyelven:
+    Válaszolj pontosan az alábbi 5 pontban, tömören, magyar nyelven:
 
-    ### 1. Stílus, Trend & Történelmi Kontextus
-    - Melyik irányzathoz/trendhez tartozik, és mi volt a legfőbb újítása?
-    - Ki a legközelebbi magyar vagy nemzetközi művészettörténeti párhuzama?
+    ### 1. Stílus, Medium & Művészettörténeti Kontextus
+    - Születési/halálozási év (csak ha biztos!), fő alkotói médium (pl. olajfestészet, kinetikus installáció, fotó) és irányzat.
+    - Legfőbb formanyelvi újítása és legközelebbi magyar/nemzetközi párhuzamai.
 
-    ### 2. Életmű Mérete (Hány műve ismert?)
-    - Becsült összes fennmaradt alkotás száma (festmények, grafikák, szobrok külön bontva, ha releváns).
+    ### 2. Életmű Mérete & Jellege
+    - Becsült ismert művek száma médiumonként bontva (jelezve, ha élő, aktív alkotóról van szó).
 
-    ### 3. Korabeli Sztárság-Index (1–10 skála)
-    - **Saját korában elért státusz (X / 10):** Mennyire volt ünnepelt sztár vagy mellőzött a kortársai között? (Konkrét példával).
-    - **Mai kanonizált sztárság (Y / 10):** Mennyire számít ma „blue-chip” (csúcs) művésznek?
+    ### 3. Szakmai & Piaci Sztárság-Index (1–10 skála)
+    *(Élő kortárs művésznél az intézményi validációt — Velencei Biennálé, Art Basel/Frieze vásárok, múzeumi vásárlások, galériás háttér — értékeld; elhunyt klasszikusnál az aukciós rekordokat és a művészettörténeti kánont!)*
+    - **Hazai / Regionális státusz (X / 10):** Konkrét indoklással (múzeumok, díjak, vezető galériák).
+    - **Nemzetközi / Globális piaci státusz (Y / 10):** Konkrét nemzetközi jelenléttel (biennálék, külföldi gyűjtemények, nemzetközi aukciók).
 
-    ### 4. Korabeli Árazás vs. Mai Érték (PPP & Aukciós rekord)
-    - **Tipikus eladási ár a saját életében:** (eredeti pénznemben és évszámmal).
-    - **Mai vásárlóerő-egyenérték (PPP alapon):** Mennyit ért az akkori összeg mai forintban/dollárban?
-    - **Mai piaci/aukciós árszint:** Mennyiért kelnek el ma a művei?
+    ### 4. Árazás, Értéknövekedés & Piaci Pozíció
+    - **Klasszikus művésznél:** Korabeli eladási ár (eredeti pénznemben), mai vásárlóerő-egyenérték (PPP), és mai aukciós árszint.
+    - **Kortárs művésznél:** Pályakezdő galériás árszint vs. mai elsődleges (galériás) és másodlagos (aukciós) árszint forintban/euróban (PPP nélkül, mivel itt a szakmai karrierív hajtja az árat).
 
-    ### 5. Kinek ajánlott / Gyűjtői érdekesség
-    - Egy kevéssé ismert, izgalmas tény a művész piacáról vagy alkotói módszeréről.
+    ### 5. Gyűjtői Érdekesség & Ajánlás
+    - Egy konkrét alkotói technikai sajátosság és egy rövid gyűjtői/befektetői összegzés.
     """
 
     models_to_try = [selected_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
