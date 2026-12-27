@@ -41,9 +41,9 @@ def get_catalog_links(artist_name: str) -> dict:
     q_sothebys = urllib.parse.quote_plus(f'site:sothebys.com "{clean_name}"')
     q_christies = urllib.parse.quote_plus(f'site:christies.com "{clean_name}"')
 
-    g_base = "https://" + "https://google.com"
-    mng_base = "https://" + "en.mng.hu/artworks/?artwork_author="
-    vj_base = "https://" + "viragjuditgaleria.hu/hu/muvesz/"
+    g_base = "https://google.com"
+    mng_base = "https://mng.hu"
+    vj_base = "https://viragjuditgaleria.hu"
 
     return {
         "mng": mng_base + slug,
