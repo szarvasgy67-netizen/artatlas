@@ -41,16 +41,20 @@ def get_catalog_links(artist_name: str) -> dict:
     q_sothebys = urllib.parse.quote_plus(f'site:sothebys.com "{clean_name}"')
     q_christies = urllib.parse.quote_plus(f'site:christies.com "{clean_name}"')
 
+    g_base = "https://" + "https://google.com"
+    mng_base = "https://" + "en.mng.hu/artworks/?artwork_author="
+    vj_base = "https://" + "viragjuditgaleria.hu/hu/muvesz/"
+
     return {
-        "mng": urllib.parse.urlunparse(("https", "en.mng.hu", "/artworks/", "", f"artwork_author={slug}", "")),
-        "virag_judit": urllib.parse.urlunparse(("https", "viragjuditgaleria.hu", f"/hu/muvesz/{slug}/", "", "", "")),
-        "louvre": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_louvre}", "")),
-        "sothebys": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_sothebys}", "")),
-        "christies": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_christies}", "")),
+        "mng": mng_base + slug,
+        "virag_judit": vj_base + slug + "/",
+        "louvre": g_base + q_louvre,
+        "sothebys": g_base + q_sothebys,
+        "christies": g_base + q_christies,
     }
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
-    url = urllib.parse.urlunparse(("https", "commons.wikimedia.org", "/w/api.php", "", "", ""))
+    url = "https://" + "commons.wikimedia.org/w/api.php"
     headers = {"User-Agent": "ArtAtlaszApp/1.0 (contact@example.com)"}
     params = {
         "action": "query",
@@ -92,7 +96,7 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
 
 def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.8-flash") -> str:
     """
-    Közvetlen REST API hívás a https://googleapis.com végpontra.
+    Közvetlen REST API hívás az x-goog-api-key fejléccel.
     """
     clean_key = api_key.strip().strip('"').strip("'")
     
@@ -124,16 +128,10 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
 
     models_to_try = [selected_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
     last_err = ""
+    api_host = "https://" + "https://googleapis.com"
 
     for m in dict.fromkeys(models_to_try):
-        url = urllib.parse.urlunparse((
-            "https",
-            "https://googleapis.com",
-            f"/v1beta/models/{m}:generateContent",
-            "",
-            "",
-            ""
-        ))
+        url = f"{api_host}{m}:generateContent"
         headers = {
             "Content-Type": "application/json",
             "x-goog-api-key": clean_key,
