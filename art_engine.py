@@ -47,6 +47,7 @@ def get_catalog_links(artist_name: str) -> dict:
         "louvre": build_url("collections.louvre.fr", ["en", "recherche"], {"q": clean_name}),
         "sothebys": build_url("https://google.com", ["search"], {"q": f'site:sothebys.com "{clean_name}"'}),
         "christies": build_url("https://google.com", ["search"], {"q": f'site:christies.com "{clean_name}"'}),
+
     }
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
