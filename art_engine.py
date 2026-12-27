@@ -25,21 +25,22 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
 
 def get_catalog_links(artist_name: str) -> dict:
     clean_name = artist_name.strip()
+    q = urllib.parse.quote_plus(clean_name)
     
-    # Csak tiszta domain nevek, https:// nélkül!
-    q_mng = urllib.parse.quote_plus(f'site:mng.hu "{clean_name}"')
-    q_vj = urllib.parse.quote_plus(f'site:viragjuditgaleria.hu "{clean_name}"')
+    # Virág Judit Galéria és MNG: közvetlen belső kereső (azonnali képek)
+    # Christie's, Sotheby's, Louvre: helyes Google site-keresés (/search?q= útvonallal, hogy ne legyen Blocked!)
     q_louvre = urllib.parse.quote_plus(f'site:collections.louvre.fr "{clean_name}"')
     q_sothebys = urllib.parse.quote_plus(f'site:sothebys.com "{clean_name}"')
     q_christies = urllib.parse.quote_plus(f'site:christies.com "{clean_name}"')
 
     return {
-        "mng": f"https://google.com{q_mng}",
-        "virag_judit": f"https://google.com{q_vj}",
+        "mng": f"https://mng.hu{q}",
+        "virag_judit": f"https://viragjuditgaleria.hu{q}",
         "louvre": f"https://google.com{q_louvre}",
         "sothebys": f"https://google.com{q_sothebys}",
         "christies": f"https://google.com{q_christies}",
     }
+
 
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
