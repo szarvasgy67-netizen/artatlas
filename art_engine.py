@@ -26,35 +26,31 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
     }
 
 def slugify_artist(name: str) -> str:
-    """
-    Ékezetek eltávolítása és kötőjelesítés (pl. 'Balla Béla' -> 'balla-bela').
-    """
     normalized = unicodedata.normalize("NFKD", name.strip().lower())
     ascii_text = normalized.encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")
 
+def build_url(host: str, path_parts: list, query_params: dict = None) -> str:
+    path = "/" + "/".join(p.strip("/") for p in path_parts if p)
+    if path_parts and path_parts[-1].endswith("/"):
+        path += "/"
+    query = urllib.parse.urlencode(query_params) if query_params else ""
+    return urllib.parse.urlunparse(("https", host, path, "", query, ""))
+
 def get_catalog_links(artist_name: str) -> dict:
     clean_name = artist_name.strip()
     slug = slugify_artist(clean_name)
-    
-    q_louvre = urllib.parse.quote_plus(f'site:collections.louvre.fr "{clean_name}"')
-    q_sothebys = urllib.parse.quote_plus(f'site:sothebys.com "{clean_name}"')
-    q_christies = urllib.parse.quote_plus(f'site:christies.com "{clean_name}"')
-
-    g_base = "https://google.com"
-    mng_base = "https://mng.hu"
-    vj_base = "https://viragjuditgaleria.hu"
 
     return {
-        "mng": mng_base + slug,
-        "virag_judit": vj_base + slug + "/",
-        "louvre": g_base + q_louvre,
-        "sothebys": g_base + q_sothebys,
-        "christies": g_base + q_christies,
+        "mng": build_url("en.mng.hu", ["artworks", ""], {"artwork_author": slug}),
+        "virag_judit": build_url("viragjuditgaleria.hu", ["hu", "muvesz", slug, ""]),
+        "louvre": build_url("collections.louvre.fr", ["en", "recherche"], {"q": clean_name}),
+        "sothebys": build_url("https://google.com", ["search"], {"q": f'site:sothebys.com "{clean_name}"'}),
+        "christies": build_url("https://google.com", ["search"], {"q": f'site:christies.com "{clean_name}"'}),
     }
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
-    url = "https://" + "commons.wikimedia.org/w/api.php"
+    url = build_url("commons.wikimedia.org", ["w", "api.php"])
     headers = {"User-Agent": "ArtAtlaszApp/1.0 (contact@example.com)"}
     params = {
         "action": "query",
@@ -95,9 +91,6 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
         return []
 
 def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.8-flash") -> str:
-    """
-    Közvetlen REST API hívás az x-goog-api-key fejléccel.
-    """
     clean_key = api_key.strip().strip('"').strip("'")
     
     prompt = f"""
@@ -128,10 +121,9 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
 
     models_to_try = [selected_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
     last_err = ""
-    api_host = "https://" + "https://googleapis.com"
 
     for m in dict.fromkeys(models_to_try):
-        url = f"{api_host}{m}:generateContent"
+        url = build_url("https://googleapis.com", ["v1beta", "models", f"{m}:generateContent"])
         headers = {
             "Content-Type": "application/json",
             "x-goog-api-key": clean_key,
