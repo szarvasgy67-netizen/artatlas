@@ -85,12 +85,13 @@ def build_catalog_search_link(source_name: str, artist_name: str, artwork_title:
     elif "louvre" in src:
         return urllib.parse.urlunparse(("https", "collections.louvre.fr", "/en/recherche", "", f"q={full_q}", ""))
     elif "sotheby" in src:
-        return urllib.parse.urlunparse(("https", "https://sothebys.com", "/en/search", "", f"query={full_q}", ""))
+        return urllib.parse.urlunparse(("https", "sothebys.com", "/en/search", "", f"query={full_q}", ""))
     elif "christie" in src:
-        return urllib.parse.urlunparse(("https", "https://christies.com", "/en/results", "", f"keyword={full_q}", ""))
+        return urllib.parse.urlunparse(("https", "christies.com", "/en/results", "", f"keyword={full_q}", ""))
     else:
         q = f"{full_q}+{urllib.parse.quote_plus(source_name)}"
-        return urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q}", ""))
+        return urllib.parse.urlunparse(("https", "google.com", "/search", "", f"q={q}", ""))
+
 
 class NotableWork(BaseModel):
     title: str
@@ -129,10 +130,10 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
 
     models_to_try = [
         selected_model,
-        "gemini-2.5-flash",
+        "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
-        "gemini-2.5-pro",
     ]
+
     last_err = None
     for m in dict.fromkeys(models_to_try):
         try:
