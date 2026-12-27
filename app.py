@@ -12,13 +12,22 @@ st.set_page_config(page_title="Art-Atlasz & PPP Katalógus", page_icon="🎨", l
 
 with st.sidebar:
     st.header("🎨 Art-Atlasz Beállítások")
-    default_key = st.secrets.get("GEMINI_API_KEY", "")
-    api_key = st.text_input("Google Gemini API Kulcs", value=default_key, type="password")
+    
+    # A secrets-ből érkező kulcs megtisztítása az esetleges idézőjelektől és szóközöktől
+    raw_secret = st.secrets.get("GEMINI_API_KEY", "") if "GEMINI_API_KEY" in st.secrets else ""
+    default_key = str(raw_secret).strip().strip('"').strip("'")
+    
+    api_key_input = st.text_input("Google Gemini API Kulcs", value=default_key, type="password")
+    api_key = api_key_input.strip().strip('"').strip("'")
+
+    if api_key and not api_key.startswith("AIza"):
+        st.warning("⚠️ A kulcsnak 'AIza' karakterekkel kell kezdődnie! Ellenőrizd a Secrets beállításokat.")
 
     selected_model = st.selectbox(
         "AI Modell:",
-        ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+        ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-4-neon"]
     )
+
 
     st.divider()
     st.subheader("⚡ Gyorsválasztó (Magyar & Nemzetközi)")
