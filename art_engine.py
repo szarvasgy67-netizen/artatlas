@@ -67,34 +67,33 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
 
 def build_catalog_search_link(source_name: str, artist_name: str, artwork_title: str) -> str:
     """
-    Közvetlen, működő keresési URL generálása az aukciósházak és múzeumok valódi keresőmotorjaira.
+    Közvetlen keresési URL generálása a Virág Judit Galéria, MNG, Louvre, Sotheby's és Christie's oldalaira.
     """
     src = source_name.lower()
     clean_title = artwork_title.split("(")[0].strip()
     
-    # Külön kódoljuk a művész nevét és a teljes keresést
-    artist_encoded = urllib.parse.quote_plus(artist_name)
-    full_encoded = urllib.parse.quote_plus(f"{artist_name} {clean_title}")
+    artist_q = urllib.parse.quote_plus(artist_name)
+    full_q = urllib.parse.quote_plus(f"{artist_name} {clean_title}")
 
-    if "kieselbach" in src:
-        # A Kieselbach Galéria saját keresője (nem blokkolja a Google)
-        return f"https://kieselbach.hu{artist_encoded}"
-    elif "virág judit" in src:
-        # A Virág Judit Galéria saját keresője
-        return f"https://viragjuditgaleria.hu{artist_encoded}"
+    if "virág judit" in src:
+        base = "https://viragjuditgaleria.hu"
+        return f"{base}?q={artist_q}"
     elif "nemzeti galéria" in src or "mng" in src:
-        # Magyar Nemzeti Galéria gyűjteményi kereső
-        return f"https://mng.hu{full_encoded}"
+        base = "https://mng.hu"
+        return f"{base}?s={full_q}"
     elif "louvre" in src:
-        # Louvre hivatalos gyűjteményi adatbázis
-        return f"https://louvre.fr{full_encoded}"
+        base = "https://louvre.fr"
+        return f"{base}?q={full_q}"
     elif "sotheby" in src:
-        return f"https://sothebys.com{full_encoded}"
+        base = "https://sothebys.com"
+        return f"{base}?query={full_q}"
     elif "christie" in src:
-        return f"https://christies.com{full_encoded}"
+        base = "https://christies.com"
+        return f"{base}?entry={full_q}"
     else:
-        # Szabványos Google keresés teljes /search?q= útvonallal
-        return f"https://google.com{full_encoded}+{urllib.parse.quote_plus(source_name)}"
+        base = "https://google.com"
+        return f"{base}?q={full_q}+{urllib.parse.quote_plus(source_name)}"
+
 
 # --- PYDANTIC SÉMA A HIBAMENTES JSON KIMENETHEZ ---
 class NotableWork(BaseModel):
