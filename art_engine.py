@@ -92,7 +92,7 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
 
 def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.8-flash") -> str:
     """
-    Közvetlen REST API hívás az x-goog-api-key fejléccel.
+    Közvetlen REST API hívás a https://googleapis.com végpontra.
     """
     clean_key = api_key.strip().strip('"').strip("'")
     
