@@ -29,7 +29,7 @@ col_search, col_btn = st.columns([4, 1])
 with col_search:
     artist_query = st.text_input(
         "Művész neve (magyar vagy nemzetközi):",
-        placeholder="Pl.: Szinyei Merse Pál, Csontváry Kosztka Tivadar, Egon Schiele, Frida Kahlo..."
+        placeholder="Pl.: Balla Béla, Szinyei Merse Pál, Csontváry Kosztka Tivadar, Egon Schiele..."
     )
 with col_btn:
     st.write("")
