@@ -124,10 +124,10 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
     4. `pricing_and_ppp`: Tipikus korabeli eladási ár (eredeti pénznemben és évszámmal), mai vásárlóerő-egyenérték (PPP alapon Ft/USD-ben), és mai piaci/aukciós árszint.
     5. `collector_trivia`: Egy kevéssé ismert, izgalmas tény a művész piacáról vagy alkotói módszeréről.
     6. `notable_works`: 4-5 jellegzetes, valódi mű listája!
-       - Magyar művésznél kötelezően legyen benne a 'Magyar Nemzeti Galéria', valamint a 'Virág Judit Galéria' vagy 'Kieselbach Galéria' aukciós tétele!
+       - Magyar művésznél KIZÁRÓLAG a 'Magyar Nemzeti Galéria' és a 'Virág Judit Galéria' szerepeljen forrásként (ne használj más magyar galériát)!
        - Nemzetközi művésznél híres múzeum (pl. 'Louvre', 'MoMA', 'Van Gogh Museum') és nagy aukciósház ('Sotheby's', 'Christie's') szerepeljen!
        - A `category` mező pontosan "Múzeumi főmű" vagy "Aukciós tétel" legyen.
-    """
+
 
     models_to_try = [selected_model, "gemini-3.5-flash-lite"]
     last_err = None
