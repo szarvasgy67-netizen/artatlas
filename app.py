@@ -22,31 +22,14 @@ with st.sidebar:
         ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
     )
 
-    st.divider()
-    st.subheader("⚡ Gyorsválasztó (Magyar & Nemzetközi)")
-    preset_artists = [
-        "Balla Béla",
-        "Székely Bertalan",
-        "Csontváry Kosztka Tivadar",
-        "Munkácsy Mihály",
-        "Rippl-Rónai József",
-        "Claude Monet",
-        "Vincent van Gogh",
-        "Gustav Klimt",
-        "Jean-Michel Basquiat"
-    ]
-    chosen_preset = st.selectbox("Válassz a listából vagy írj be bárkit:", ["— Egyéni keresés —"] + preset_artists)
-
 st.title("🏛️ Magyar & Nemzetközi Művészeti Katalógus (PPP & Sztárság Motor)")
 st.caption("Élő múzeumi adatbázis-lekérdezés + Gemini AI műkereskedelmi elemzés + Vásárlóerő-paritás (PPP) kalkulátor")
 
 col_search, col_btn = st.columns([4, 1])
 with col_search:
-    default_query = "" if chosen_preset == "— Egyéni keresés —" else chosen_preset
     artist_query = st.text_input(
         "Művész neve (magyar vagy nemzetközi):",
-        value=default_query,
-        placeholder="Pl.: Szinyei Merse Pál, Egon Schiele, Frida Kahlo..."
+        placeholder="Pl.: Szinyei Merse Pál, Csontváry Kosztka Tivadar, Egon Schiele, Frida Kahlo..."
     )
 with col_btn:
     st.write("")
@@ -55,23 +38,31 @@ with col_btn:
 
 tab1, tab2 = st.tabs(["🖼️ Művészprofil, Sztárság & Élő Galéria", "💱 Korabeli Ár ➔ Mai PPP Kalkulátor"])
 
+# --- 1. FÜL: MŰVÉSZPROFIL ÉS ÉLŐ GALÉRIA ---
 with tab1:
     if search_clicked and artist_query.strip():
         artist_clean = artist_query.strip()
         links = get_catalog_links(artist_clean)
 
         st.subheader(f"🔎 {artist_clean} – Összes mű megtekintése a katalógusokban:")
+        
+        btn_style = """
+            display: inline-block; width: 100%; padding: 0.5rem; text-align: center;
+            background-color: #f0f2f6; color: #31333F; border: 1px solid #d0d3d9;
+            border-radius: 0.5rem; text-decoration: none; font-weight: 500;
+        """
+        
         b1, b2, b3, b4, b5 = st.columns(5)
         with b1:
-            st.link_button("🇭🇺 Magyar Nemzeti Galéria ↗", links["mng"], use_container_width=True)
+            st.markdown(f'<a href="{links["mng"]}" target="_blank" rel="noopener noreferrer" style="{btn_style}">🇭🇺 Magyar Nemzeti Galéria ↗</a>', unsafe_allow_html=True)
         with b2:
-            st.link_button("🔨 Virág Judit Galéria ↗", links["virag_judit"], use_container_width=True)
+            st.markdown(f'<a href="{links["virag_judit"]}" target="_blank" rel="noopener noreferrer" style="{btn_style}">🔨 Virág Judit Galéria ↗</a>', unsafe_allow_html=True)
         with b3:
-            st.link_button("🇫🇷 Louvre Gyűjtemény ↗", links["louvre"], use_container_width=True)
+            st.markdown(f'<a href="{links["louvre"]}" target="_blank" rel="noopener noreferrer" style="{btn_style}">🇫🇷 Louvre Gyűjtemény ↗</a>', unsafe_allow_html=True)
         with b4:
-            st.link_button("🏛️ Sotheby's ↗", links["sothebys"], use_container_width=True)
+            st.markdown(f'<a href="{links["sothebys"]}" target="_blank" rel="noopener noreferrer" style="{btn_style}">🏛️ Sotheby\'s ↗</a>', unsafe_allow_html=True)
         with b5:
-            st.link_button("🏛️ Christie's ↗", links["christies"], use_container_width=True)
+            st.markdown(f'<a href="{links["christies"]}" target="_blank" rel="noopener noreferrer" style="{btn_style}">🏛️ Christie\'s ↗</a>', unsafe_allow_html=True)
 
         st.divider()
 
@@ -104,6 +95,7 @@ with tab1:
                 else:
                     st.info("Ehhez a kereséshez nincs nyílt kép a Wikimedia adatbázisában – használd a fenti MNG és Virág Judit Galéria gombokat az összes mű megtekintéséhez!")
 
+# --- 2. FÜL: INTERAKTÍV PPP KALKULÁTOR ---
 with tab2:
     st.subheader("💱 Korabeli Műtermi Ár vs. Mai Vásárlóerő (PPP) & Aukciós Érték")
     st.markdown("Számold ki, mennyit ért volna ma egy korabeli eladási ár, és hasonlítsd össze egy mai aukciós leütéssel!")
