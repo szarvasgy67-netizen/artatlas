@@ -30,7 +30,7 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
 
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
-    url = "https://wikimedia.org"
+    url = urllib.parse.urlunparse(("https", "commons.wikimedia.org", "/w/api.php", "", "", ""))
     headers = {"User-Agent": "ArtAtlaszApp/1.0 (contact@example.com)"}
     params = {
         "action": "query",
@@ -71,7 +71,6 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
     except Exception:
         return []
 
-
 def build_catalog_search_link(source_name: str, artist_name: str, artwork_title: str) -> str:
     src = source_name.lower()
     clean_title = artwork_title.split("(")[0].strip()
@@ -80,18 +79,18 @@ def build_catalog_search_link(source_name: str, artist_name: str, artwork_title:
     full_q = urllib.parse.quote_plus(f"{artist_name} {clean_title}")
 
     if "virág judit" in src:
-        return "https://viragjuditgaleria.hu" + artist_q
+        return urllib.parse.urlunparse(("https", "viragjuditgaleria.hu", "/hu/kereses", "", f"q={artist_q}", ""))
     elif "nemzeti galéria" in src or "mng" in src:
-        return "https://mng.hu" + full_q
+        return urllib.parse.urlunparse(("https", "mng.hu", "/", "", f"s={full_q}", ""))
     elif "louvre" in src:
-        return "https://louvre.fr" + full_q
+        return urllib.parse.urlunparse(("https", "collections.louvre.fr", "/en/recherche", "", f"q={full_q}", ""))
     elif "sotheby" in src:
-        return "https://sothebys.com" + full_q
+        return urllib.parse.urlunparse(("https", "https://sothebys.com", "/en/search", "", f"query={full_q}", ""))
     elif "christie" in src:
-        return "https://christies.com" + full_q
+        return urllib.parse.urlunparse(("https", "https://christies.com", "/en/results", "", f"keyword={full_q}", ""))
     else:
-        return "https://google.com" + full_q + "+" + urllib.parse.quote_plus(source_name)
-
+        q = f"{full_q}+{urllib.parse.quote_plus(source_name)}"
+        return urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q}", ""))
 
 class NotableWork(BaseModel):
     title: str
