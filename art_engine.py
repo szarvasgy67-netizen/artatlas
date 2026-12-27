@@ -1,4 +1,5 @@
 import json
+import time
 import urllib.parse
 import requests
 from pydantic import BaseModel
@@ -16,6 +17,7 @@ HISTORICAL_PPP_TO_2026_USD = {
 
 USD_TO_HUF = 365.0
 
+
 def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
     multiplier = HISTORICAL_PPP_TO_2026_USD.get(era_currency, 1.0)
     modern_usd = original_amount * multiplier
@@ -25,6 +27,7 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
         "modern_usd": round(modern_usd, 2),
         "modern_huf": round(modern_huf, 0),
     }
+
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
     url = "https://wikimedia.org"
@@ -50,7 +53,10 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
             ii = page_data.get("imageinfo", [{}])[0]
             thumb_url = ii.get("thumburl") or ii.get("url")
             meta = ii.get("extmetadata", {})
-            desc = meta.get("ObjectName", {}).get("value") or page_data.get("title", "").replace("File:", "").rsplit(".", 1)[0]
+            desc = (
+                meta.get("ObjectName", {}).get("value")
+                or page_data.get("title", "").replace("File:", "").rsplit(".", 1)[0]
+            )
             date = meta.get("DateTimeOriginal", {}).get("value", "Ismeretlen év")
             date = date.split("<")[0].strip() if "<" in date else date
             if thumb_url:
@@ -59,49 +65,41 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
                     "date": date[:30],
                     "source": "Wikimedia Commons / Közgyűjtemény",
                     "image_url": thumb_url,
-                    "page_url": ii.get("descriptionurl", "")
+                    "page_url": ii.get("descriptionurl", ""),
                 })
         return items
     except Exception:
         return []
 
+
 def build_catalog_search_link(source_name: str, artist_name: str, artwork_title: str) -> str:
-    """
-    Közvetlen keresési URL generálása a Virág Judit Galéria, MNG, Louvre, Sotheby's és Christie's oldalaira.
-    """
     src = source_name.lower()
     clean_title = artwork_title.split("(")[0].strip()
-    
+
     artist_q = urllib.parse.quote_plus(artist_name)
     full_q = urllib.parse.quote_plus(f"{artist_name} {clean_title}")
 
     if "virág judit" in src:
-        base = "https://viragjuditgaleria.hu"
-        return f"{base}?q={artist_q}"
+        return "https://viragjuditgaleria.hu" + artist_q
     elif "nemzeti galéria" in src or "mng" in src:
-        base = "https://mng.hu"
-        return f"{base}?s={full_q}"
+        return "https://mng.hu" + full_q
     elif "louvre" in src:
-        base = "https://louvre.fr"
-        return f"{base}?q={full_q}"
+        return "https://louvre.fr" + full_q
     elif "sotheby" in src:
-        base = "https://sothebys.com"
-        return f"{base}?query={full_q}"
+        return "https://sothebys.com" + full_q
     elif "christie" in src:
-        base = "https://christies.com"
-        return f"{base}?entry={full_q}"
+        return "https://christies.com" + full_q
     else:
-        base = "https://google.com"
-        return f"{base}?q={full_q}+{urllib.parse.quote_plus(source_name)}"
+        return "https://google.com" + full_q + "+" + urllib.parse.quote_plus(source_name)
 
 
-# --- PYDANTIC SÉMA A HIBAMENTES JSON KIMENETHEZ ---
 class NotableWork(BaseModel):
     title: str
     year: str
     institution_or_auction: str
     category: str
     market_note: str
+
 
 class ArtistDossier(BaseModel):
     style_and_context: str
@@ -111,7 +109,8 @@ class ArtistDossier(BaseModel):
     collector_trivia: str
     notable_works: list[NotableWork]
 
-def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.5-flash-lite") -> dict:
+
+def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-2.5-flash") -> dict:
     client = genai.Client(api_key=api_key)
     prompt = f"""
     Te egy művészettörténész és műkereskedelmi (aukciós) elemző szakértő vagy.
@@ -127,9 +126,14 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
        - Magyar művésznél KIZÁRÓLAG a 'Magyar Nemzeti Galéria' és a 'Virág Judit Galéria' szerepeljen forrásként (ne használj más magyar galériát)!
        - Nemzetközi művésznél híres múzeum (pl. 'Louvre', 'MoMA', 'Van Gogh Museum') és nagy aukciósház ('Sotheby's', 'Christie's') szerepeljen!
        - A `category` mező pontosan "Múzeumi főmű" vagy "Aukciós tétel" legyen.
+    """
 
-
-    models_to_try = [selected_model, "gemini-3.5-flash-lite"]
+    models_to_try = [
+        selected_model,
+        "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-2.5-pro",
+    ]
     last_err = None
     for m in dict.fromkeys(models_to_try):
         try:
@@ -143,8 +147,7 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
                 ),
             )
             data = json.loads(resp.text)
-            
-            # Szépen formázott Markdown összeállítása a mezőkből
+
             report_md = f"""
 ### 1. Stílus, Trend & Történelmi Kontextus
 {data.get('style_and_context', '')}
@@ -161,20 +164,21 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
 ### 5. Kinek ajánlott / Gyűjtői érdekesség
 {data.get('collector_trivia', '')}
             """
-            
+
             works = data.get("notable_works", [])
             for work in works:
                 work["search_url"] = build_catalog_search_link(
                     work.get("institution_or_auction", ""),
                     artist_name,
-                    work.get("title", "")
+                    work.get("title", ""),
                 )
-                
+
             return {
                 "report_markdown": report_md,
-                "notable_works": works
+                "notable_works": works,
             }
         except Exception as e:
             last_err = e
+            time.sleep(1.5)
             continue
     raise RuntimeError(f"Gemini API hiba: {last_err}")
