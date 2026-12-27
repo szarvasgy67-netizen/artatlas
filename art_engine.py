@@ -75,22 +75,26 @@ def build_catalog_search_link(source_name: str, artist_name: str, artwork_title:
     src = source_name.lower()
     clean_title = artwork_title.split("(")[0].strip()
 
+    # Kizárólag a művész neve
     artist_q = urllib.parse.quote_plus(artist_name)
+    # Művész neve + cím (csak nemzetközi aukciósházakhoz)
     full_q = urllib.parse.quote_plus(f"{artist_name} {clean_title}")
 
     if "virág judit" in src:
+        # Kizárólag művészre keresünk a Virág Judit Galériában
         return urllib.parse.urlunparse(("https", "viragjuditgaleria.hu", "/hu/kereses", "", f"q={artist_q}", ""))
     elif "nemzeti galéria" in src or "mng" in src:
-        return urllib.parse.urlunparse(("https", "mng.hu", "/", "", f"s={full_q}", ""))
+        # Kizárólag művészre keresünk a Magyar Nemzeti Galériában
+        return urllib.parse.urlunparse(("https", "mng.hu", "/", "", f"s={artist_q}", ""))
     elif "louvre" in src:
-        return urllib.parse.urlunparse(("https", "collections.louvre.fr", "/en/recherche", "", f"q={full_q}", ""))
+        return urllib.parse.urlunparse(("https", "collections.louvre.fr", "/en/recherche", "", f"q={artist_q}", ""))
     elif "sotheby" in src:
         return urllib.parse.urlunparse(("https", "sothebys.com", "/en/search", "", f"query={full_q}", ""))
     elif "christie" in src:
         return urllib.parse.urlunparse(("https", "christies.com", "/en/results", "", f"keyword={full_q}", ""))
     else:
-        q = f"{full_q}+{urllib.parse.quote_plus(source_name)}"
-        return urllib.parse.urlunparse(("https", "google.com", "/search", "", f"q={q}", ""))
+        return urllib.parse.urlunparse(("https", "google.com", "/search", "", f"q={artist_q}", ""))
+
 
 
 class NotableWork(BaseModel):
