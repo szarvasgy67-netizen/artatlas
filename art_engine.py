@@ -1,4 +1,6 @@
+import re
 import time
+import unicodedata
 import urllib.parse
 import requests
 
@@ -23,20 +25,28 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
         "modern_huf": round(modern_huf, 0),
     }
 
+def slugify_artist(name: str) -> str:
+    """
+    Ékezetek eltávolítása és kötőjelesítés (pl. 'Balla Béla' -> 'balla-bela').
+    """
+    normalized = unicodedata.normalize("NFKD", name.strip().lower())
+    ascii_text = normalized.encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")
+
 def get_catalog_links(artist_name: str) -> dict:
     clean_name = artist_name.strip()
-    q = urllib.parse.quote_plus(clean_name)
+    slug = slugify_artist(clean_name)
     
     q_louvre = urllib.parse.quote_plus(f'site:collections.louvre.fr "{clean_name}"')
     q_sothebys = urllib.parse.quote_plus(f'site:sothebys.com "{clean_name}"')
     q_christies = urllib.parse.quote_plus(f'site:christies.com "{clean_name}"')
 
     return {
-        "mng": urllib.parse.urlunparse(("https", "mng.hu", "/", "", f"s={q}", "")),
-        "virag_judit": urllib.parse.urlunparse(("https", "viragjuditgaleria.hu", "/", "", f"s={q}", "")),
-        "louvre": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_louvre}", "")),
-        "sothebys": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_sothebys}", "")),
-        "christies": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_christies}", "")),
+        "mng": f"https://mng.hu{slug}",
+        "virag_judit": f"https://viragjuditgaleria.hu{slug}/",
+        "louvre": f"https://google.com{q_louvre}",
+        "sothebys": f"https://google.com{q_sothebys}",
+        "christies": f"https://google.com{q_christies}",
     }
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
@@ -82,7 +92,7 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
 
 def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.8-flash") -> str:
     """
-    Közvetlen REST API hívás az x-goog-api-key fejléccel (AQ. és AIza kulcsokhoz egyaránt).
+    Közvetlen REST API hívás az x-goog-api-key fejléccel.
     """
     clean_key = api_key.strip().strip('"').strip("'")
     
@@ -116,7 +126,7 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
     last_err = ""
 
     for m in dict.fromkeys(models_to_try):
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+        url = f"https://googleapis.com{m}:generateContent"
         headers = {
             "Content-Type": "application/json",
             "x-goog-api-key": clean_key,
