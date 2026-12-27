@@ -103,9 +103,9 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
 
     Válaszolj pontosan az alábbi 5 pontban, tömören, magyar nyelven:
 
-    ### 1. Stílus, Medium & Művészettörténeti Kontextus
-    - Születési/halálozási év (csak ha biztos!), fő alkotói médium (pl. olajfestészet, kinetikus installáció, fotó) és irányzat.
-    - Legfőbb formanyelvi újítása és legközelebbi magyar/nemzetközi párhuzamai.
+    ### 1. Stílus, Médium & Művészettörténeti Kontextus
+    - Fő alkotói médiumok (ha több területen is jelentős, pl. egyszerre festő és installációművész, mindkettőt és a legismertebb témáit is nevezd meg!), irányzat és legfőbb formanyelvi újítás.
+    - Legközelebbi magyar és nemzetközi művészettörténeti párhuzamok.
 
     ### 2. Életmű Mérete & Jellege
     - Becsült ismert művek száma médiumonként bontva (jelezve, ha élő, aktív alkotóról van szó).
