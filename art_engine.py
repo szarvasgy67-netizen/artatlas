@@ -44,11 +44,12 @@ def get_catalog_links(artist_name: str) -> dict:
 
     return {
         "mng": build_url("en.mng.hu", ["artworks", ""], {"artwork_author": slug}),
-        "virag_judit": build_url("viragjuditgaleria.hu", ["hu", "muvesz", slug, ""]),
+        "virag_judit": build_url("https://google.com", ["search"], {"q": f'site:viragjuditgaleria.hu "{clean_name}"'}),
         "louvre": build_url("collections.louvre.fr", ["en", "recherche"], {"q": clean_name}),
         "sothebys": build_url("https://google.com", ["search"], {"q": f'site:sothebys.com "{clean_name}"'}),
         "christies": build_url("https://google.com", ["search"], {"q": f'site:christies.com "{clean_name}"'}),
     }
+
 
 def fetch_wikipedia_bio(artist_name: str) -> str:
     """
