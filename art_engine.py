@@ -1,8 +1,6 @@
 import time
 import urllib.parse
 import requests
-from google import genai
-from google.genai import types
 
 HISTORICAL_PPP_TO_2026_USD = {
     "1870–1890 Francia Frank (FRF)": 6.5,
@@ -26,14 +24,8 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
     }
 
 def get_catalog_links(artist_name: str) -> dict:
-    """
-    Közvetlen találati listákra mutató linkek generálása.
-    A Virág Judit Galériánál Google site-keresést használunk, hogy azonnal kilistázza az összes festményt.
-    """
     clean_name = artist_name.strip()
     q = urllib.parse.quote_plus(clean_name)
-    
-    # Kifejezetten a Virág Judit Galéria oldalán belüli összes találat listázása
     vj_site_query = urllib.parse.quote_plus(f'site:viragjuditgaleria.hu "{clean_name}"')
 
     return {
@@ -44,12 +36,8 @@ def get_catalog_links(artist_name: str) -> dict:
         "christies": urllib.parse.urlunparse(("https", "christies.com", "/en/results", "", f"keyword={q}", "")),
     }
 
-
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
-    """
-    Élő lekérdezés a Wikimedia Commons nyílt API-jából (MNG, Louvre és más közgyűjtemények képei).
-    """
-    url = urllib.parse.urlunparse(("https", "commons.wikimedia.org", "/w/api.php", "", "", ""))
+    url = "https://wikimedia.org"
     headers = {"User-Agent": "ArtAtlaszApp/1.0 (contact@example.com)"}
     params = {
         "action": "query",
@@ -91,9 +79,10 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
 
 def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.8-flash") -> str:
     """
-    Művészettörténeti és műkereskedelmi elemzés magyar nyelven.
+    Közvetlen REST API hívás az x-goog-api-key fejléccel (AQ. és AIza kulcsokhoz egyaránt).
     """
-    client = genai.Client(api_key=api_key)
+    clean_key = api_key.strip().strip('"').strip("'")
+    
     prompt = f"""
     Te egy művészettörténész és műkereskedelmi (aukciós) elemző szakértő vagy.
     Elemezd az alábbi művészt (legyen magyar vagy nemzetközi): **{artist_name}**
@@ -120,23 +109,29 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
     - Egy kevéssé ismert, izgalmas tény a művész piacáról vagy alkotói módszeréről.
     """
 
-    models_to_try = [
-        selected_model,
-        "gemini-3.8-flash",
-        "gemini-3.5-flash-lite",
-    ]
-    last_err = None
-    for m in dict.fromkeys(models_to_try):
-        try:
-            resp = client.models.generate_content(
-                model=m,
-                contents=prompt,
-                config=types.GenerateContentConfig(temperature=0.3),
-            )
-            return resp.text
-        except Exception as e:
-            last_err = e
-            time.sleep(1.0)
-            continue
-    raise RuntimeError(f"Gemini API hiba: {last_err}")
+    models_to_try = [selected_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    last_err = ""
 
+    for m in dict.fromkeys(models_to_try):
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent"
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": clean_key,
+        }
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.3},
+        }
+        try:
+            resp = requests.post(url, headers=headers, json=payload, timeout=30)
+            if resp.status_code == 200:
+                data = resp.json()
+                return data["candidates"][0]["content"]["parts"][0]["text"]
+            else:
+                last_err = f"HTTP {resp.status_code}: {resp.text}"
+                time.sleep(0.8)
+        except Exception as e:
+            last_err = str(e)
+            time.sleep(0.8)
+
+    raise RuntimeError(f"Gemini API hiba: {last_err}")
