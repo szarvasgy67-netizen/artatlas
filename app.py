@@ -3,6 +3,7 @@ import plotly.graph_objects as go
 from art_engine import (
     HISTORICAL_PPP_TO_2026_USD,
     calculate_ppp_value,
+    get_catalog_links,
     fetch_wikimedia_artworks,
     analyze_artist_with_gemini,
 )
@@ -22,11 +23,11 @@ with st.sidebar:
     st.divider()
     st.subheader("⚡ Gyorsválasztó (Magyar & Nemzetközi)")
     preset_artists = [
+        "Balla Béla",
         "Székely Bertalan",
         "Csontváry Kosztka Tivadar",
         "Munkácsy Mihály",
         "Rippl-Rónai József",
-        "Moholy-Nagy László",
         "Claude Monet",
         "Vincent van Gogh",
         "Gustav Klimt",
@@ -55,40 +56,43 @@ tab1, tab2 = st.tabs(["🖼️ Művészprofil, Sztárság & Élő Galéria", "�
 # --- 1. FÜL: MŰVÉSZPROFIL ÉS ÉLŐ GALÉRIA ---
 with tab1:
     if search_clicked and artist_query.strip():
+        artist_clean = artist_query.strip()
+        links = get_catalog_links(artist_clean)
+
+        # --- KÖZVETLEN MÚZEUMI ÉS AUKCIÓS KATALÓGUS GOMBOK (ÖSSZES MŰ) ---
+        st.subheader(f"🔎 {artist_clean} – Összes mű megtekintése a katalógusokban:")
+        b1, b2, b3, b4, b5 = st.columns(5)
+        with b1:
+            st.link_button("🇭🇺 Magyar Nemzeti Galéria ↗", links["mng"], use_container_width=True)
+        with b2:
+            st.link_button("🔨 Virág Judit Galéria ↗", links["virag_judit"], use_container_width=True)
+        with b3:
+            st.link_button("🇫🇷 Louvre Gyűjtemény ↗", links["louvre"], use_container_width=True)
+        with b4:
+            st.link_button("🏛️ Sotheby's ↗", links["sothebys"], use_container_width=True)
+        with b5:
+            st.link_button("🏛️ Christie's ↗", links["christies"], use_container_width=True)
+
+        st.divider()
+
         col_left, col_right = st.columns([3, 2])
 
         with col_left:
-            st.subheader(f"📖 Műkereskedelmi & Történeti Dosszié: {artist_query}")
+            st.subheader(f"📖 Műkereskedelmi & Történeti Dosszié: {artist_clean}")
             if not api_key:
                 st.error("Add meg a Gemini API kulcsodat a bal oldali sávban!")
             else:
-                with st.spinner("Életmű, sztárság és kulcsművek elemzése..."):
+                with st.spinner("Életmű, korabeli sztárság és PPP-értékek elemzése..."):
                     try:
-                        ai_data = analyze_artist_with_gemini(api_key, artist_query.strip(), selected_model)
-                        st.markdown(ai_data.get("report_markdown", ""))
-
-                        # --- JELLEGZETES MŰVEK (MNG, Virág Judit, Kieselbach / Louvre, Sotheby's, Christie's) ---
-                        works = ai_data.get("notable_works", [])
-                        if works:
-                            st.divider()
-                            st.subheader("🏛️ Jellegzetes Művek & Aukciós Referenciák")
-                            for w in works:
-                                with st.container(border=True):
-                                    c_info, c_link = st.columns([4, 1])
-                                    with c_info:
-                                        badge = "🏛️" if "múzeum" in w.get("category", "").lower() else "🔨"
-                                        st.markdown(f"**{badge} {w.get('title')}** ({w.get('year')})")
-                                        st.caption(f"**Forrás:** {w.get('institution_or_auction')} | {w.get('market_note')}")
-                                    with c_link:
-                                        st.link_button("Katalógus ↗", w.get("search_url", "#"), use_container_width=True)
-
+                        report = analyze_artist_with_gemini(api_key, artist_clean, selected_model)
+                        st.markdown(report)
                     except Exception as e:
                         st.error(f"Hiba az AI elemzés közben: {e}")
 
         with col_right:
-            st.subheader("🖼️ Élő Múzeumi Galéria (Wikimedia / Közgyűjtemények)")
-            with st.spinner("Festmények betöltése a közgyűjteményekből..."):
-                wiki_arts = fetch_wikimedia_artworks(artist_query.strip(), limit=6)
+            st.subheader("🖼️ Élő Közgyűjteményi Képek (Wikimedia)")
+            with st.spinner("Festmények betöltése..."):
+                wiki_arts = fetch_wikimedia_artworks(artist_clean, limit=8)
                 st.metric("Betöltött reprodukciók", f"{len(wiki_arts)} db")
 
                 if wiki_arts:
@@ -96,9 +100,9 @@ with tab1:
                         with st.container(border=True):
                             st.image(art["image_url"], use_container_width=True)
                             st.markdown(f"**{art['title']}**")
-                            st.caption(f"Év: {art['date']} | [Forrás megnyitása]({art['page_url']})")
+                            st.caption(f"Év: {art['date']} | [Eredeti fájl ↗]({art['page_url']})")
                 else:
-                    st.info("Ehhez a kereséshez nem találtunk szabadon felhasználható képet a Wikimedia adatbázisában. Használd a bal oldali katalógusgombokat a múzeumi és aukciós találatokhoz!")
+                    st.info("Ehhez a kereséshez nincs nyílt kép a Wikimedia adatbázisában – használd a fenti MNG és Virág Judit Galéria gombokat az összes mű megtekintéséhez!")
 
 # --- 2. FÜL: INTERAKTÍV PPP KALKULÁTOR ---
 with tab2:
@@ -127,3 +131,4 @@ with tab2:
     ])
     fig.update_layout(barmode="group", yaxis_type="log", yaxis_title="USD (logaritmikus skála)", height=380)
     st.plotly_chart(fig, use_container_width=True)
+
