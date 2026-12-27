@@ -213,10 +213,15 @@ def compare_three_artists_with_gemini(api_key: str, artists: list, selected_mode
     }}
 
     SZABÁLYOK A SZÁMOKHOZ:
-    - "value_huf": pontosan 5 darab egész szám (tipikus, közepes méretű főmű becsült akkori vagy mai reálértékű piaci ára forintban).
+    - "value_huf": pontosan 5 darab egész szám (a művész legtöbbet forgó, tipikus munkáinak MEDIÁN / JELLEMZŐ piaci ára forintban, NEM a ritka aukciós rekord!):
+      * Hazai feltörekvő kortárs: 150 000 – 450 000 Ft
+      * Hazai elismert középnemzedéki kortárs (pl. Soós Nóra, Cseke Szilárd, Haász Katalin): pályakezdéskor 150 000 – 300 000 Ft, napjainkban tipikusan 500 000 – 1 600 000 Ft.
+      * Hazai neoavantgárd / kortárs csúcs (pl. Bak Imre, Maurer Dóra, Nádler István): bár vannak 15–30M Ft-os főműveik, a piacon forgó tipikus műveik többsége 2 500 000 – 9 500 000 Ft között mozog.
+      * Klasszikus magyar „blue-chip” mester (pl. Berény Róbert, Rippl-Rónai): tipikusan 25 000 000 – 180 000 000 Ft.
+      * Nemzetközi szupersztár (pl. Klimt, Picasso): tipikusan 500 000 000 – 10 000 000 000 Ft.
     - "demand": pontosan 5 darab szám 1 és 10 között (keresettség, piaci likviditás).
     - "trendiness": pontosan 5 darab szám 1 és 10 között (aktuális szakmai, kiállítási és művészettörténeti trendiség).
-    """
+
 
     models_to_try = [selected_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
     last_err = ""
