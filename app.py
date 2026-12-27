@@ -16,7 +16,7 @@ with st.sidebar:
 
     selected_model = st.selectbox(
         "AI Modell:",
-        ["gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-4-neon"]
+        ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
     )
 
     st.divider()
