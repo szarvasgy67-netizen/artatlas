@@ -31,11 +31,13 @@ def slugify_artist(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", ascii_text).strip("-")
 
 def build_url(host: str, path_parts: list, query_params: dict = None) -> str:
+    clean_host = host.replace("https://", "").replace("http://", "").strip("/")
     path = "/" + "/".join(p.strip("/") for p in path_parts if p)
     if path_parts and path_parts[-1].endswith("/"):
         path += "/"
     query = urllib.parse.urlencode(query_params) if query_params else ""
-    return urllib.parse.urlunparse(("https", host, path, "", query, ""))
+    return urllib.parse.urlunparse(("https", clean_host, path, "", query, ""))
+
 
 def get_catalog_links(artist_name: str) -> dict:
     clean_name = artist_name.strip()
