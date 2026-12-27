@@ -468,6 +468,30 @@ with tab3:
                             height=340
                         )
                         st.plotly_chart(fig_trd, use_container_width=True)
+                    st.divider()
+                    st.subheader("🧭 Hogyan értelmezd a grafikonokat?")
+                    
+                    m_col1, m_col2, m_col3 = st.columns(3)
+                    with m_col1:
+                        st.markdown("**💰 Medián Piaci Érték (HUF)**")
+                        st.caption(
+                            "A művész leggyakrabban forgó, tipikus munkáinak jellemző árát mutatja "
+                            "(nem a ritka aukciós csúcsrekordokat). A logaritmikus skála miatt egy "
+                            "kortárs (milliós) és egy klasszikus (százmilliós) pálya is egyszerre átlátható."
+                        )
+                    with m_col2:
+                        st.markdown("**🔥 Keresettség & Likviditás (1–10)**")
+                        st.caption(
+                            "Azt jelzi, milyen gyorsan és könnyen talál gazdára egy mű a piacon. "
+                            "A magas érték erős gyűjtői bázist, rendszeres galériás eladásokat vagy "
+                            "élénk aukciós licitharcot jelent."
+                        )
+                    with m_col3:
+                        st.markdown("**🚀 Trendiség & Kurátori Figyelem (1–10)**")
+                        st.caption(
+                            "A szakmai láthatóságot méri: múzeumi kiállítások, biennálék, szakirodalmi "
+                            "jelenlét és az aktuális művészettörténeti kánonban betöltött szerep alapján."
+                        )
 
                 except Exception as e:
                     st.error(f"Hiba az összehasonlítás közben: {e}")
