@@ -26,12 +26,12 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
 def get_catalog_links(artist_name: str) -> dict:
     clean_name = artist_name.strip()
     
-    # Google site-keresések minden katalógushoz – SSL- és bot-védelem biztos megoldás
+    # Csak tiszta domain nevek, https:// nélkül!
     q_mng = urllib.parse.quote_plus(f'site:mng.hu "{clean_name}"')
     q_vj = urllib.parse.quote_plus(f'site:viragjuditgaleria.hu "{clean_name}"')
     q_louvre = urllib.parse.quote_plus(f'site:collections.louvre.fr "{clean_name}"')
-    q_sothebys = urllib.parse.quote_plus(f'site:https://sothebys.com "{clean_name}"')
-    q_christies = urllib.parse.quote_plus(f'site:https://christies.com "{clean_name}"')
+    q_sothebys = urllib.parse.quote_plus(f'site:sothebys.com "{clean_name}"')
+    q_christies = urllib.parse.quote_plus(f'site:christies.com "{clean_name}"')
 
     return {
         "mng": f"https://google.com{q_mng}",
