@@ -42,12 +42,13 @@ def get_catalog_links(artist_name: str) -> dict:
     q_christies = urllib.parse.quote_plus(f'site:christies.com "{clean_name}"')
 
     return {
-        "mng": f"https://mng.hu{slug}",
-        "virag_judit": f"https://viragjuditgaleria.hu{slug}/",
-        "louvre": f"https://google.com{q_louvre}",
-        "sothebys": f"https://google.com{q_sothebys}",
-        "christies": f"https://google.com{q_christies}",
+        "mng": urllib.parse.urlunparse(("https", "en.mng.hu", "/artworks/", "", f"artwork_author={slug}", "")),
+        "virag_judit": urllib.parse.urlunparse(("https", "viragjuditgaleria.hu", f"/hu/muvesz/{slug}/", "", "", "")),
+        "louvre": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_louvre}", "")),
+        "sothebys": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_sothebys}", "")),
+        "christies": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_christies}", "")),
     }
+
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
     url = "https://wikimedia.org"
