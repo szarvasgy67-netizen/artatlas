@@ -1,7 +1,7 @@
 import json
 import urllib.parse
 import requests
-import pandas as pd
+from pydantic import BaseModel
 from google import genai
 from google.genai import types
 
@@ -27,10 +27,6 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
     }
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
-    """
-    Élő lekérdezés a Wikimedia Commons nyílt API-jából.
-    Kiválóan működik magyar festőkre (MNG gyűjtemény) és nemzetközi mesterekre (Louvre, stb.) is!
-    """
     url = "https://wikimedia.org"
     headers = {"User-Agent": "ArtAtlaszApp/1.0 (contact@example.com)"}
     params = {
@@ -38,7 +34,7 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
         "format": "json",
         "generator": "search",
         "gsrsearch": f'filetype:bitmap "{artist_name}" painting OR festmény',
-        "gsrnamespace": 6,  # File namespace
+        "gsrnamespace": 6,
         "gsrlimit": limit,
         "prop": "imageinfo",
         "iiprop": "url|extmetadata",
@@ -56,7 +52,6 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
             meta = ii.get("extmetadata", {})
             desc = meta.get("ObjectName", {}).get("value") or page_data.get("title", "").replace("File:", "").rsplit(".", 1)[0]
             date = meta.get("DateTimeOriginal", {}).get("value", "Ismeretlen év")
-            # HTML tagek tisztítása a dátumból, ha van
             date = date.split("<")[0].strip() if "<" in date else date
             if thumb_url:
                 items.append({
@@ -71,7 +66,6 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
         return []
 
 def build_catalog_search_link(source_name: str, artist_name: str, artwork_title: str) -> str:
-    """Közvetlen keresési URL generálása a megadott múzeum vagy aukciósház oldalára."""
     query = urllib.parse.quote(f"{artist_name} {artwork_title}")
     src = source_name.lower()
     if "virág judit" in src:
@@ -89,30 +83,38 @@ def build_catalog_search_link(source_name: str, artist_name: str, artwork_title:
     else:
         return f"https://google.com{query}"
 
+# --- PYDANTIC SÉMA A HIBAMENTES JSON KIMENETHEZ ---
+class NotableWork(BaseModel):
+    title: str
+    year: str
+    institution_or_auction: str
+    category: str
+    market_note: str
+
+class ArtistDossier(BaseModel):
+    style_and_context: str
+    oeuvre_size: str
+    stardom_index: str
+    pricing_and_ppp: str
+    collector_trivia: str
+    notable_works: list[NotableWork]
+
 def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.5-flash-lite") -> dict:
-    """
-    Visszaadja a szöveges elemzést ÉS egy strukturált listát a jellegzetes művekről
-    (MNG, Virág Judit, Kieselbach, illetve Louvre, Sotheby's, Christie's fókusszal).
-    """
     client = genai.Client(api_key=api_key)
     prompt = f"""
     Te egy művészettörténész és műkereskedelmi (aukciós) elemző szakértő vagy.
-    Elemezd az alábbi művészt: **{artist_name}**
+    Elemezd az alábbi művészt magyar nyelven, tömören, adatokkal alátámasztva: **{artist_name}**
 
-    A válaszodat KIZÁRÓLAG érvényes JSON formátumban add vissza az alábbi struktúrában (ne használj markdown ```json blokkot, csak a nyers JSON-t):
-    {{
-        "report_markdown": "Ide írd a részletes, 5 pontos magyar nyelvű elemzést (1. Stílus & Párhuzam, 2. Életmű mérete, 3. Korabeli Sztárság-Index 1-10, 4. Korabeli Árazás vs. Mai PPP & Aukciós rekord, 5. Gyűjtői érdekesség) szépen formázott Markdownban.",
-        "notable_works": [
-            {{
-                "title": "Mű címe (magyarul, és zárójelben az eredeti/angol cím)",
-                "year": "Készítés éve (pl. 1867)",
-                "institution_or_auction": "Hol található vagy hol aukcionálták? (Magyar művésznél kötelezően a 'Magyar Nemzeti Galéria', 'Virág Judit Galéria' vagy 'Kieselbach Galéria' egyikét jelöld meg! Nemzetközi művésznél híres múzeumot pl. 'Louvre', 'MoMA', 'Van Gogh Museum' vagy 'Sotheby's', 'Christie's' aukciósházat!)",
-                "category": "Múzeumi főmű" vagy "Aukciós tétel",
-                "market_note": "Rövid megjegyzés (pl. MNG törzsanyag, vagy aukciós leütési ár / rekord)"
-            }}
-        ]
-    }}
-    Fontos: A `notable_works` listában 4-5 jellegzetes, valódi művet sorolj fel! Magyar művésznél legyen benne múzeumi (MNG) és hazai aukciós (Virág Judit / Kieselbach) példa is. Nemzetközi művésznél múzeumi (pl. Louvre) és nagy nemzetközi aukciós (Sotheby's / Christie's) példa is.
+    Töltsd ki az alábbi mezőket:
+    1. `style_and_context`: Irányzat, legfőbb újítás, és a legközelebbi magyar vagy nemzetközi művészettörténeti párhuzam.
+    2. `oeuvre_size`: Becsült összes fennmaradt alkotás száma (festmények, grafikák, szobrok külön bontva).
+    3. `stardom_index`: Saját korában elért státusz (X / 10) konkrét példával, valamint mai kanonizált sztárság (Y / 10).
+    4. `pricing_and_ppp`: Tipikus korabeli eladási ár (eredeti pénznemben és évszámmal), mai vásárlóerő-egyenérték (PPP alapon Ft/USD-ben), és mai piaci/aukciós árszint.
+    5. `collector_trivia`: Egy kevéssé ismert, izgalmas tény a művész piacáról vagy alkotói módszeréről.
+    6. `notable_works`: 4-5 jellegzetes, valódi mű listája!
+       - Magyar művésznél kötelezően legyen benne a 'Magyar Nemzeti Galéria', valamint a 'Virág Judit Galéria' vagy 'Kieselbach Galéria' aukciós tétele!
+       - Nemzetközi művésznél híres múzeum (pl. 'Louvre', 'MoMA', 'Van Gogh Museum') és nagy aukciósház ('Sotheby's', 'Christie's') szerepeljen!
+       - A `category` mező pontosan "Múzeumi főmű" vagy "Aukciós tétel" legyen.
     """
 
     models_to_try = [selected_model, "gemini-3.5-flash-lite"]
@@ -124,18 +126,42 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     temperature=0.2,
-                    response_mime_type="application/json"
+                    response_mime_type="application/json",
+                    response_schema=ArtistDossier,
                 ),
             )
-            parsed = json.loads(resp.text)
-            # Keresőlinkek hozzáfűzése minden műhöz
-            for work in parsed.get("notable_works", []):
+            data = json.loads(resp.text)
+            
+            # Szépen formázott Markdown összeállítása a mezőkből
+            report_md = f"""
+### 1. Stílus, Trend & Történelmi Kontextus
+{data.get('style_and_context', '')}
+
+### 2. Életmű Mérete (Hány műve ismert?)
+{data.get('oeuvre_size', '')}
+
+### 3. Korabeli Sztárság-Index (1–10 skála)
+{data.get('stardom_index', '')}
+
+### 4. Korabeli Árazás vs. Mai Érték (PPP & Aukciós rekord)
+{data.get('pricing_and_ppp', '')}
+
+### 5. Kinek ajánlott / Gyűjtői érdekesség
+{data.get('collector_trivia', '')}
+            """
+            
+            works = data.get("notable_works", [])
+            for work in works:
                 work["search_url"] = build_catalog_search_link(
                     work.get("institution_or_auction", ""),
                     artist_name,
                     work.get("title", "")
                 )
-            return parsed
+                
+            return {
+                "report_markdown": report_md,
+                "notable_works": works
+            }
         except Exception as e:
             last_err = e
             continue
