@@ -27,17 +27,23 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
 
 def get_catalog_links(artist_name: str) -> dict:
     """
-    Visszaadja a művész összes művére mutató közvetlen keresőlinkeket
-    a hazai és nemzetközi múzeumokhoz, aukciósházakhoz.
+    Közvetlen találati listákra mutató linkek generálása.
+    A Virág Judit Galériánál Google site-keresést használunk, hogy azonnal kilistázza az összes festményt.
     """
-    q = urllib.parse.quote_plus(artist_name.strip())
+    clean_name = artist_name.strip()
+    q = urllib.parse.quote_plus(clean_name)
+    
+    # Kifejezetten a Virág Judit Galéria oldalán belüli összes találat listázása
+    vj_site_query = urllib.parse.quote_plus(f'site:viragjuditgaleria.hu "{clean_name}"')
+
     return {
         "mng": urllib.parse.urlunparse(("https", "mng.hu", "/", "", f"s={q}", "")),
-        "virag_judit": urllib.parse.urlunparse(("https", "viragjuditgaleria.hu", "/hu/kereses", "", f"q={q}", "")),
+        "virag_judit": urllib.parse.urlunparse(("https", "google.com", "/search", "", f"q={vj_site_query}", "")),
         "louvre": urllib.parse.urlunparse(("https", "collections.louvre.fr", "/en/recherche", "", f"q={q}", "")),
         "sothebys": urllib.parse.urlunparse(("https", "sothebys.com", "/en/search", "", f"query={q}", "")),
         "christies": urllib.parse.urlunparse(("https", "christies.com", "/en/results", "", f"keyword={q}", "")),
     }
+
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
     """
