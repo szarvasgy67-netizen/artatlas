@@ -25,16 +25,22 @@ def calculate_ppp_value(original_amount: float, era_currency: str) -> dict:
 
 def get_catalog_links(artist_name: str) -> dict:
     clean_name = artist_name.strip()
-    q = urllib.parse.quote_plus(clean_name)
-    vj_site_query = urllib.parse.quote_plus(f'site:viragjuditgaleria.hu "{clean_name}"')
+    
+    # Google site-keresések minden katalógushoz – SSL- és bot-védelem biztos megoldás
+    q_mng = urllib.parse.quote_plus(f'site:mng.hu "{clean_name}"')
+    q_vj = urllib.parse.quote_plus(f'site:viragjuditgaleria.hu "{clean_name}"')
+    q_louvre = urllib.parse.quote_plus(f'site:collections.louvre.fr "{clean_name}"')
+    q_sothebys = urllib.parse.quote_plus(f'site:https://sothebys.com "{clean_name}"')
+    q_christies = urllib.parse.quote_plus(f'site:https://christies.com "{clean_name}"')
 
     return {
-        "mng": urllib.parse.urlunparse(("https", "mng.hu", "/", "", f"s={q}", "")),
-        "virag_judit": urllib.parse.urlunparse(("https", "google.com", "/search", "", f"q={vj_site_query}", "")),
-        "louvre": urllib.parse.urlunparse(("https", "collections.louvre.fr", "/en/recherche", "", f"q={q}", "")),
-        "sothebys": urllib.parse.urlunparse(("https", "sothebys.com", "/en/search", "", f"query={q}", "")),
-        "christies": urllib.parse.urlunparse(("https", "christies.com", "/en/results", "", f"keyword={q}", "")),
+        "mng": f"https://google.com{q_mng}",
+        "virag_judit": f"https://google.com{q_vj}",
+        "louvre": f"https://google.com{q_louvre}",
+        "sothebys": f"https://google.com{q_sothebys}",
+        "christies": f"https://google.com{q_christies}",
     }
+
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
     url = "https://wikimedia.org"
