@@ -79,46 +79,35 @@ def fetch_wikipedia_bio(artist_name: str) -> str:
             continue
     return "\n\n".join(snippets)
 
-def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
-    url = build_url("commons.wikimedia.org", ["w", "api.php"])
+def fetch_wikipedia_bio(artist_name: str) -> str:
+    """
+    Szabadszavas keresés a magyar és angol Wikipédiában, hogy zárójeles címeknél is megtalálja a szócikket.
+    """
     headers = {"User-Agent": "ArtAtlaszApp/1.0 (contact@example.com)"}
-    params = {
-        "action": "query",
-        "format": "json",
-        "generator": "search",
-        "gsrsearch": f'filetype:bitmap "{artist_name}" painting OR festmény',
-        "gsrnamespace": 6,
-        "gsrlimit": limit,
-        "prop": "imageinfo",
-        "iiprop": "url|extmetadata",
-        "iiurlwidth": 600,
-    }
-    try:
-        r = requests.get(url, params=params, headers=headers, timeout=8)
-        r.raise_for_status()
-        data = r.json()
-        pages = data.get("query", {}).get("pages", {})
-        items = []
-        for page_id, page_data in pages.items():
-            ii = page_data.get("imageinfo", [{}])[0]
-            thumb_url = ii.get("thumburl") or ii.get("url")
-            meta = ii.get("extmetadata", {})
-            desc = (
-                meta.get("ObjectName", {}).get("value")
-                or page_data.get("title", "").replace("File:", "").rsplit(".", 1)[0]
-            )
-            date = meta.get("DateTimeOriginal", {}).get("value", "Ismeretlen év")
-            date = date.split("<")[0].strip() if "<" in date else date
-            if thumb_url:
-                items.append({
-                    "title": desc[:100],
-                    "date": date[:30],
-                    "image_url": thumb_url,
-                    "page_url": ii.get("descriptionurl", ""),
-                })
-        return items
-    except Exception:
-        return []
+    snippets = []
+    for lang in ["hu", "en"]:
+        url = build_url(f"{lang}.wikipedia.org", ["w", "api.php"])
+        params = {
+            "action": "query",
+            "format": "json",
+            "generator": "search",
+            "gsrsearch": f'"{artist_name.strip()}"',
+            "gsrlimit": 1,
+            "prop": "extracts",
+            "exintro": True,
+            "explaintext": True,
+        }
+        try:
+            r = requests.get(url, params=params, headers=headers, timeout=5)
+            pages = r.json().get("query", {}).get("pages", {})
+            for p in pages.values():
+                extract = p.get("extract", "").strip()
+                if extract:
+                    snippets.append(f"[{lang.upper()} Wikipédia]: {extract[:1000]}")
+        except Exception:
+            continue
+    return "\n\n".join(snippets)
+
 
 def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.8-flash") -> str:
     clean_key = api_key.strip().strip('"').strip("'")
