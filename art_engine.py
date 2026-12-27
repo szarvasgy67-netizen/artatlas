@@ -27,21 +27,17 @@ def get_catalog_links(artist_name: str) -> dict:
     clean_name = artist_name.strip()
     q = urllib.parse.quote_plus(clean_name)
     
-    # Virág Judit Galéria és MNG: közvetlen belső kereső (azonnali képek)
-    # Christie's, Sotheby's, Louvre: helyes Google site-keresés (/search?q= útvonallal, hogy ne legyen Blocked!)
     q_louvre = urllib.parse.quote_plus(f'site:collections.louvre.fr "{clean_name}"')
     q_sothebys = urllib.parse.quote_plus(f'site:sothebys.com "{clean_name}"')
     q_christies = urllib.parse.quote_plus(f'site:christies.com "{clean_name}"')
 
     return {
-        "mng": f"https://mng.hu{q}",
-        "virag_judit": f"https://viragjuditgaleria.hu{q}",
-        "louvre": f"https://google.com{q_louvre}",
-        "sothebys": f"https://google.com{q_sothebys}",
-        "christies": f"https://google.com{q_christies}",
+        "mng": urllib.parse.urlunparse(("https", "mng.hu", "/", "", f"s={q}", "")),
+        "virag_judit": urllib.parse.urlunparse(("https", "viragjuditgaleria.hu", "/", "", f"s={q}", "")),
+        "louvre": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_louvre}", "")),
+        "sothebys": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_sothebys}", "")),
+        "christies": urllib.parse.urlunparse(("https", "https://google.com", "/search", "", f"q={q_christies}", "")),
     }
-
-
 
 def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
     url = "https://wikimedia.org"
