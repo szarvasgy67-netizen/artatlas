@@ -12,22 +12,15 @@ st.set_page_config(page_title="Art-Atlasz & PPP Katalógus", page_icon="🎨", l
 
 with st.sidebar:
     st.header("🎨 Art-Atlasz Beállítások")
-    
-    # A secrets-ből érkező kulcs megtisztítása az esetleges idézőjelektől és szóközöktől
     raw_secret = st.secrets.get("GEMINI_API_KEY", "") if "GEMINI_API_KEY" in st.secrets else ""
     default_key = str(raw_secret).strip().strip('"').strip("'")
     
-    api_key_input = st.text_input("Google Gemini API Kulcs", value=default_key, type="password")
-    api_key = api_key_input.strip().strip('"').strip("'")
-
-    if api_key and not api_key.startswith("AIza"):
-        st.warning("⚠️ A kulcsnak 'AIza' karakterekkel kell kezdődnie! Ellenőrizd a Secrets beállításokat.")
+    api_key = st.text_input("Google Gemini API Kulcs", value=default_key, type="password")
 
     selected_model = st.selectbox(
         "AI Modell:",
-        ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-4-neon"]
+        ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
     )
-
 
     st.divider()
     st.subheader("⚡ Gyorsválasztó (Magyar & Nemzetközi)")
@@ -62,13 +55,11 @@ with col_btn:
 
 tab1, tab2 = st.tabs(["🖼️ Művészprofil, Sztárság & Élő Galéria", "💱 Korabeli Ár ➔ Mai PPP Kalkulátor"])
 
-# --- 1. FÜL: MŰVÉSZPROFIL ÉS ÉLŐ GALÉRIA ---
 with tab1:
     if search_clicked and artist_query.strip():
         artist_clean = artist_query.strip()
         links = get_catalog_links(artist_clean)
 
-        # --- KÖZVETLEN MÚZEUMI ÉS AUKCIÓS KATALÓGUS GOMBOK (ÖSSZES MŰ) ---
         st.subheader(f"🔎 {artist_clean} – Összes mű megtekintése a katalógusokban:")
         b1, b2, b3, b4, b5 = st.columns(5)
         with b1:
@@ -88,7 +79,7 @@ with tab1:
 
         with col_left:
             st.subheader(f"📖 Műkereskedelmi & Történeti Dosszié: {artist_clean}")
-            if not api_key:
+            if not api_key or not api_key.strip():
                 st.error("Add meg a Gemini API kulcsodat a bal oldali sávban!")
             else:
                 with st.spinner("Életmű, korabeli sztárság és PPP-értékek elemzése..."):
@@ -113,7 +104,6 @@ with tab1:
                 else:
                     st.info("Ehhez a kereséshez nincs nyílt kép a Wikimedia adatbázisában – használd a fenti MNG és Virág Judit Galéria gombokat az összes mű megtekintéséhez!")
 
-# --- 2. FÜL: INTERAKTÍV PPP KALKULÁTOR ---
 with tab2:
     st.subheader("💱 Korabeli Műtermi Ár vs. Mai Vásárlóerő (PPP) & Aukciós Érték")
     st.markdown("Számold ki, mennyit ért volna ma egy korabeli eladási ár, és hasonlítsd össze egy mai aukciós leütéssel!")
@@ -140,4 +130,3 @@ with tab2:
     ])
     fig.update_layout(barmode="group", yaxis_type="log", yaxis_title="USD (logaritmikus skála)", height=380)
     st.plotly_chart(fig, use_container_width=True)
-
