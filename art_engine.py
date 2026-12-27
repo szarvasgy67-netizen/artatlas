@@ -221,7 +221,7 @@ def compare_three_artists_with_gemini(api_key: str, artists: list, selected_mode
       * Nemzetközi szupersztár (pl. Klimt, Picasso): tipikusan 500 000 000 – 10 000 000 000 Ft.
     - "demand": pontosan 5 darab szám 1 és 10 között (keresettség, piaci likviditás).
     - "trendiness": pontosan 5 darab szám 1 és 10 között (aktuális szakmai, kiállítási és művészettörténeti trendiség).
-
+    """
 
     models_to_try = [selected_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
     last_err = ""
