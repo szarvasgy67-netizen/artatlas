@@ -66,22 +66,31 @@ def fetch_wikimedia_artworks(artist_name: str, limit: int = 6) -> list:
         return []
 
 def build_catalog_search_link(source_name: str, artist_name: str, artwork_title: str) -> str:
-    query = urllib.parse.quote(f"{artist_name} {artwork_title}")
+    """
+    Célzott, törésbiztos keresési URL generálása az adott múzeum vagy aukciósház oldalára.
+    """
     src = source_name.lower()
+    # Tisztítjuk a címet (zárójeles angol/eredeti cím levágása a pontosabb találatért)
+    clean_title = artwork_title.split("(")[0].strip()
+
     if "virág judit" in src:
-        return f"https://viragjuditgaleria.hu{urllib.parse.quote(artist_name)}"
+        q = urllib.parse.quote(f'site:viragjuditgaleria.hu "{artist_name}"')
     elif "kieselbach" in src:
-        return f"https://kieselbach.hu{urllib.parse.quote(artist_name)}"
+        q = urllib.parse.quote(f'site:kieselbach.hu "{artist_name}"')
     elif "nemzeti galéria" in src or "mng" in src:
-        return f"https://mng.hu{query}"
+        q = urllib.parse.quote(f'site:mng.hu "{artist_name}" "{clean_title}"')
     elif "louvre" in src:
-        return f"https://louvre.fr{query}"
+        q = urllib.parse.quote(f'site:collections.louvre.fr "{artist_name}"')
     elif "sotheby" in src:
-        return f"https://sothebys.com{query}"
+        q = urllib.parse.quote(f'site:sothebys.com "{artist_name}" "{clean_title}"')
     elif "christie" in src:
-        return f"https://christies.com{query}"
+        q = urllib.parse.quote(f'site:christies.com "{artist_name}" "{clean_title}"')
     else:
-        return f"https://google.com{query}"
+        q = urllib.parse.quote(f'"{artist_name}" "{clean_title}" "{source_name}"')
+
+    return f"https://google.com{q}"
+
+
 
 # --- PYDANTIC SÉMA A HIBAMENTES JSON KIMENETHEZ ---
 class NotableWork(BaseModel):
