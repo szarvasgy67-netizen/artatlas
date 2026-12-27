@@ -38,7 +38,6 @@ def build_url(host: str, path_parts: list, query_params: dict = None) -> str:
     query = urllib.parse.urlencode(query_params) if query_params else ""
     return urllib.parse.urlunparse(("https", clean_host, path, "", query, ""))
 
-
 def get_catalog_links(artist_name: str) -> dict:
     clean_name = artist_name.strip()
     slug = slugify_artist(clean_name)
@@ -49,7 +48,6 @@ def get_catalog_links(artist_name: str) -> dict:
         "louvre": build_url("collections.louvre.fr", ["en", "recherche"], {"q": clean_name}),
         "sothebys": build_url("https://google.com", ["search"], {"q": f'site:sothebys.com "{clean_name}"'}),
         "christies": build_url("https://google.com", ["search"], {"q": f'site:christies.com "{clean_name}"'}),
-
     }
 
 def fetch_wikipedia_bio(artist_name: str) -> str:
@@ -75,39 +73,94 @@ def fetch_wikipedia_bio(artist_name: str) -> str:
             for p in pages.values():
                 extract = p.get("extract", "").strip()
                 if extract:
-                    snippets.append(f"[{lang.upper()} Wikipédia]: {extract[:1500]}")
+                    snippets.append(f"[{lang.upper()} Wikipédia]: {extract[:1800]}")
         except Exception:
             continue
-    return "\n\n".join(snippets
+    return "\n\n".join(snippets)
+
+def fetch_wikimedia_artworks(artist_name: str, limit: int = 8) -> list:
+    url = build_url("commons.wikimedia.org", ["w", "api.php"])
+    headers = {"User-Agent": "ArtAtlaszApp/1.0 (contact@example.com)"}
+    params = {
+        "action": "query",
+        "format": "json",
+        "generator": "search",
+        "gsrsearch": f'filetype:bitmap "{artist_name}" painting OR festmény',
+        "gsrnamespace": 6,
+        "gsrlimit": limit,
+        "prop": "imageinfo",
+        "iiprop": "url|extmetadata",
+        "iiurlwidth": 600,
+    }
+    try:
+        r = requests.get(url, params=params, headers=headers, timeout=8)
+        r.raise_for_status()
+        data = r.json()
+        pages = data.get("query", {}).get("pages", {})
+        items = []
+        for page_id, page_data in pages.items():
+            ii = page_data.get("imageinfo", [{}])[0]
+            thumb_url = ii.get("thumburl") or ii.get("url")
+            meta = ii.get("extmetadata", {})
+            desc = (
+                meta.get("ObjectName", {}).get("value")
+                or page_data.get("title", "").replace("File:", "").rsplit(".", 1)[0]
+            )
+            date = meta.get("DateTimeOriginal", {}).get("value", "Ismeretlen év")
+            date = date.split("<")[0].strip() if "<" in date else date
+            if thumb_url:
+                items.append({
+                    "title": desc[:100],
+                    "date": date[:30],
+                    "image_url": thumb_url,
+                    "page_url": ii.get("descriptionurl", ""),
+                })
+        return items
+    except Exception:
+        return []
 
 def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: str = "gemini-3.8-flash") -> str:
     clean_key = api_key.strip().strip('"').strip("'")
+    wiki_context = fetch_wikipedia_bio(artist_name)
     
+    context_block = (
+        f"HITELES ÉLETRAJZI FORRÁS (Wikipédia):\n{wiki_context}"
+        if wiki_context
+        else "Nincs közvetlen Wikipédia-szócikk, támaszkodj kizárólag a biztos művészettörténeti ismereteidre."
+    )
+
     prompt = f"""
-    Te egy szigorú, tényalapú művészettörténész és műkereskedelmi elemző vagy.
+    Te egy szakértő művészettörténész és műkereskedelmi elemző vagy.
     Elemezd az alábbi művészt: **{artist_name}**
-    FONTOS SZABÁLYOK: Csak olyan életrajzi adatot, díjat, galériát vagy kiállítást írj le, amiben 100%-ig biztos vagy. Ha egy adatot nem tudsz pontosan, inkább hagyd ki, ne tippelj!
+
+    {context_block}
+
+    STÍLUS ÉS PONTOSSÁGI SZABÁLYOK:
+    - Írj természetes, folyamatos szakmai szöveget. SOHA ne hivatkozz belső szabályokra vagy arra, hogy mit miért hagysz ki!
+    - Támaszkodj a fenti Wikipédia-forrás tényeire, ha elérhető. Nevezz meg minden fő alkotói területet és témát (pl. ha egy művész egyszerre ismert erdőfestményeiről és kinetikus installációiról, mindkettőt hangsúlyozd!).
+    - Nevezd meg a művész legfontosabb valós mérföldköveit (pl. Velencei Biennálé, Munkácsy-díj, Kossuth-díj, vezető galériák, múzeumi gyűjtemények).
+    - Ha egy konkrét évszámban vagy darabszámban nem vagy biztos, egyszerűen ne írj évszámot, és adj általános jellemzést.
 
     Válaszolj pontosan az alábbi 5 pontban, tömören, magyar nyelven:
 
     ### 1. Stílus, Médium & Művészettörténeti Kontextus
-    - Fő alkotói médiumok (ha több területen is jelentős, pl. egyszerre festő és installációművész, mindkettőt és a legismertebb témáit is nevezd meg!), irányzat és legfőbb formanyelvi újítás.
+    - Fő alkotói médiumok, kiemelt témák, irányzat és legfőbb formanyelvi újítás.
     - Legközelebbi magyar és nemzetközi művészettörténeti párhuzamok.
 
-    ### 2. Életmű Mérete & Jellege
-    - Becsült ismert művek száma médiumonként bontva (jelezve, ha élő, aktív alkotóról van szó).
+    ### 2. Életmű Jellege & Mérete
+    - Az életmű felépítése (aktív kortárs vagy lezárt életmű, főbb sorozatok/korszakok, becsült nagyságrend).
 
     ### 3. Szakmai & Piaci Sztárság-Index (1–10 skála)
-    *(Élő kortárs művésznél az intézményi validációt — Velencei Biennálé, Art Basel/Frieze vásárok, múzeumi vásárlások, galériás háttér — értékeld; elhunyt klasszikusnál az aukciós rekordokat és a művészettörténeti kánont!)*
-    - **Hazai / Regionális státusz (X / 10):** Konkrét indoklással (múzeumok, díjak, vezető galériák).
-    - **Nemzetközi / Globális piaci státusz (Y / 10):** Konkrét nemzetközi jelenléttel (biennálék, külföldi gyűjtemények, nemzetközi aukciók).
+    *(Pontozási irányelv: 8–10 pont = kiemelt nemzeti vagy nemzetközi csúcsstátusz, Velencei Biennálé egyéni pavilon, MNG/Ludwig állandó jelenlét vagy 100M+ Ft aukciós rekord; 6–7 pont = elismert, stabil középnemzedéki vagy rétegművész; 1–5 pont = feltörekvő vagy lokális alkotó.)*
+    - **Hazai / Regionális státusz (X / 10):** Konkrét díjakkal, múzeumokkal és galériákkal alátámasztva.
+    - **Nemzetközi / Globális piaci státusz (Y / 10):** Nemzetközi biennálék, vásárok (Art Basel, Frieze) vagy külföldi gyűjtemények alapján.
 
     ### 4. Árazás, Értéknövekedés & Piaci Pozíció
-    - **Klasszikus művésznél:** Korabeli eladási ár (eredeti pénznemben), mai vásárlóerő-egyenérték (PPP), és mai aukciós árszint.
-    - **Kortárs művésznél:** Pályakezdő galériás árszint vs. mai elsődleges (galériás) és másodlagos (aukciós) árszint forintban/euróban (PPP nélkül, mivel itt a szakmai karrierív hajtja az árat).
+    - **Klasszikus művésznél:** Korabeli eladási ár, mai vásárlóerő-egyenérték (PPP) és mai aukciós rekordok.
+    - **Kortárs művésznél:** Jellemző elsődleges (galériás) és másodlagos (aukciós) ársáv nagyságrendje forintban/euróban, valamint az áremelkedés dinamikája.
 
     ### 5. Gyűjtői Érdekesség & Ajánlás
-    - Egy konkrét alkotói technikai sajátosság és egy rövid gyűjtői/befektetői összegzés.
+    - Egy konkrét alkotói/technikai sajátosság és egy tömör gyűjtői portfólió-ajánlás.
     """
 
     models_to_try = [selected_model, "gemini-3.8-flash", "gemini-3.5-flash-lite"]
@@ -120,7 +173,6 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
             "Content-Type": "application/json",
             "x-goog-api-key": clean_key,
         }
-
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.3},
