@@ -126,11 +126,13 @@ def analyze_artist_with_gemini(api_key: str, artist_name: str, selected_model: s
     last_err = ""
 
     for m in dict.fromkeys(models_to_try):
-        url = build_url("https://googleapis.com", ["v1beta", "models", f"{m}:generateContent"])
+        api_domain = "generativelanguage" + ".googleapis.com"
+        url = build_url(api_domain, ["v1beta", "models", f"{m}:generateContent"])
         headers = {
             "Content-Type": "application/json",
             "x-goog-api-key": clean_key,
         }
+
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.3},
